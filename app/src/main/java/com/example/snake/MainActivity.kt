@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.graphics.*
+import android.view.View
 import android.view.Gravity
 import android.widget.*
 import android.app.AlertDialog
@@ -189,14 +191,11 @@ class MainActivity : Activity() {
             val cc = if (myColor == "b" && socket != null) 7-c else c
             val piece = cells[rr][cc]
             val name = "${squares[cc]}${8-rr}"
-            val button = TextView(this).apply {
-                text = symbols[piece] ?: ""
-                textSize = 34f; gravity = Gravity.CENTER
-                setTextColor(if (piece.isUpperCase()) 0xffffffff.toInt() else 0xff101820.toInt())
-                setBackgroundColor(if ((rr+cc)%2==0) 0xfff0d9b5.toInt() else 0xffb58863.toInt())
-                if (selected == name) setBackgroundColor(0xffe6c84f.toInt())
-                setOnClickListener { tap(name) }
-            }
+            val button = ChessPieceView(
+                this, piece,
+                (rr + cc) % 2 == 0,
+                selected == name
+            ) { tap(name) }
             grid.addView(button, GridLayout.LayoutParams().apply {
                 width = 0; height = 0; columnSpec = GridLayout.spec(c, 1, 1f); rowSpec = GridLayout.spec(r, 1, 1f)
             })
@@ -240,5 +239,123 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         try { socket?.close() } catch (_: Exception) {}
         super.onDestroy()
+    }
+}
+
+/** Hand-drawn shaded chessmen: sculpted silhouettes, metallic highlights and soft cast shadows. */
+private class ChessPieceView(
+    context: android.content.Context,
+    private val piece: Char,
+    private val lightSquare: Boolean,
+    private val isSelected: Boolean,
+    onTap: () -> Unit
+) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    init {
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        setOnClickListener { onTap() }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        canvas.drawColor(if (isSelected) 0xffd9b84f.toInt() else if (lightSquare) 0xffe8d2ae.toInt() else 0xff956b4d.toInt())
+        if (piece == ' ') return
+
+        val white = piece.isUpperCase()
+        val gold = if (white) 0xfff7edcf.toInt() else 0xff596574.toInt()
+        val mid = if (white) 0xffd7c49b.toInt() else 0xff202a38.toInt()
+        val dark = if (white) 0xff88734f.toInt() else 0xff080d16.toInt()
+        val shine = if (white) 0xffffffff.toInt() else 0xffb9d1e8.toInt()
+        val s = minOf(w, h)
+        val cx = w / 2f
+        val baseY = h * 0.83f
+        val unit = s / 100f
+
+        canvas.save()
+        canvas.translate(cx, baseY)
+        canvas.scale(unit, unit)
+
+        fun shaded(top: Int = gold, center: Int = mid, bottom: Int = dark): Paint {
+            return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(-34f, -55f, 35f, 8f, intArrayOf(top, center, bottom), null, Shader.TileMode.CLAMP)
+                setShadowLayer(2.4f, 1.5f, 3f, 0x99000000.toInt())
+            }
+        }
+        fun oval(y: Float, rx: Float, ry: Float, paint: Paint) {
+            canvas.drawOval(-rx, y-ry, rx, y+ry, paint)
+        }
+        fun body(path: Path) { canvas.drawPath(path, shaded()) }
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, sw: Float = 2.2f) {
+            canvas.drawLine(x1,y1,x2,y2,Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = color; style = Paint.Style.STROKE; strokeWidth = sw; strokeCap = Paint.Cap.ROUND
+            })
+        }
+
+        // Wide tiered plinth shared by every piece.
+        oval(-5f, 31f, 7f, shaded(shine, mid, dark))
+        canvas.drawRoundRect(-29f,-13f,29f,-5f,4f,4f,shaded())
+        canvas.drawRoundRect(-24f,-20f,24f,-12f,4f,4f,shaded(shine,mid,dark))
+        line(-22f,-17f,22f,-17f,if(white) 0xfffff9e8.toInt() else 0xff91a5ba.toInt(),1.4f)
+
+        when (piece.lowercaseChar()) {
+            'p' -> {
+                canvas.drawRoundRect(-12f,-48f,12f,-18f,8f,8f,shaded())
+                canvas.drawCircle(0f,-58f,13f,shaded(shine,gold,dark))
+                oval(-47f,14f,4f,shaded())
+                line(-8f,-45f,8f,-45f,shine,1.3f)
+            }
+            'r' -> {
+                canvas.drawRoundRect(-20f,-55f,20f,-18f,5f,5f,shaded())
+                canvas.drawRoundRect(-24f,-61f,24f,-52f,3f,3f,shaded(shine,mid,dark))
+                for (x in listOf(-19f,-7f,7f,19f)) {
+                    canvas.drawRect(x-4f,-73f,x+4f,-59f,shaded(shine,mid,dark))
+                }
+                line(-13f,-49f,13f,-49f,shine,1.5f)
+            }
+            'n' -> {
+                val horse = Path().apply {
+                    moveTo(-19f,-18f); lineTo(-20f,-42f); quadTo(-24f,-53f,-14f,-63f)
+                    lineTo(-8f,-78f); lineTo(2f,-67f); quadTo(17f,-70f,20f,-57f)
+                    lineTo(13f,-48f); lineTo(17f,-19f); close()
+                }
+                body(horse)
+                val mane = Path().apply { moveTo(-16f,-48f); quadTo(-31f,-63f,-13f,-77f); lineTo(-7f,-62f); close() }
+                canvas.drawPath(mane, shaded(shine,mid,dark))
+                canvas.drawCircle(7f,-59f,2.4f,Paint(Paint.ANTI_ALIAS_FLAG).apply { color=shine })
+                line(10f,-50f,19f,-48f,shine,1.5f)
+            }
+            'b' -> {
+                val mitre = Path().apply {
+                    moveTo(-17f,-19f); lineTo(-12f,-49f); quadTo(-24f,-63f,-5f,-79f)
+                    lineTo(0f,-88f); lineTo(6f,-78f); quadTo(24f,-62f,12f,-49f)
+                    lineTo(17f,-19f); close()
+                }
+                body(mitre)
+                line(0f,-83f,0f,-50f,shine,1.8f)
+                canvas.drawCircle(0f,-67f,3f,Paint(Paint.ANTI_ALIAS_FLAG).apply { color=shine })
+            }
+            'q' -> {
+                canvas.drawRoundRect(-17f,-52f,17f,-18f,8f,8f,shaded())
+                val crown = Path().apply {
+                    moveTo(-21f,-51f); lineTo(-25f,-75f); lineTo(-11f,-64f); lineTo(0f,-84f)
+                    lineTo(11f,-64f); lineTo(25f,-75f); lineTo(21f,-51f); close()
+                }
+                body(crown)
+                for (x in listOf(-24f,0f,24f)) canvas.drawCircle(x,if(x==0f)-85f else -76f,4f,shaded(shine,gold,dark))
+                line(-15f,-55f,15f,-55f,shine,1.5f)
+            }
+            'k' -> {
+                canvas.drawRoundRect(-17f,-53f,17f,-18f,8f,8f,shaded())
+                canvas.drawRoundRect(-8f,-77f,8f,-48f,3f,3f,shaded())
+                canvas.drawRoundRect(-17f,-72f,17f,-65f,3f,3f,shaded(shine,gold,dark))
+                canvas.drawRoundRect(-3f,-91f,3f,-72f,2f,2f,shaded(shine,gold,dark))
+                line(-12f,-49f,12f,-49f,shine,1.5f)
+            }
+        }
+        // Fine edge glint and a polished highlight on the front-left contour.
+        line(-25f,-8f,-15f,-7f,shine,1.1f)
+        canvas.restore()
     }
 }
