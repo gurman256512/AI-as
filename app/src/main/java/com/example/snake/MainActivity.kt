@@ -287,9 +287,9 @@ private class ChessPieceView(
             canvas.drawOval(-rx, y-ry, rx, y+ry, paint)
         }
         fun body(path: Path) { canvas.drawPath(path, shaded()) }
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, sw: Float = 2.2f) {
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float, strokeColor: Int, sw: Float = 2.2f) {
             canvas.drawLine(x1,y1,x2,y2,Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = color; style = Paint.Style.STROKE; strokeWidth = sw; strokeCap = Paint.Cap.ROUND
+                this.color = strokeColor; style = Paint.Style.STROKE; strokeWidth = sw; strokeCap = Paint.Cap.ROUND
             })
         }
 
