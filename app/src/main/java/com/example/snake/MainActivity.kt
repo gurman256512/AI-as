@@ -17,12 +17,11 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(15, 20, 30)
         window.navigationBarColor = Color.rgb(15, 20, 30)
-        setContentView(SnakeView())
+        setContentView(SnakeView(this))
     }
 }
 
-private class SnakeView : View {
-    constructor() : super(null)
+private class SnakeView(context: android.content.Context) : View(context)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
     private val cells = 20
