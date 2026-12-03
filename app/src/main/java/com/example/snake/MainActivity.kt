@@ -13,7 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.widget.*
-import androidx.core.app.ActivityCompat
+import android.app.AlertDialog
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.move.Move
 import com.github.bhlangonijr.chesslib.Square
@@ -95,9 +95,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 31) {
             val needed = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
                 .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-            if (needed.isNotEmpty()) ActivityCompat.requestPermissions(this, needed.toTypedArray(), 77)
+            if (needed.isNotEmpty()) requestPermissions(needed.toTypedArray(), 77)
         } else if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 77)
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 77)
         }
     }
 
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
 
     private fun applyRemoteMove(uci: String) {
         try {
-            val move = board.fromUci(uci)
+            val move = Move(uci, board.sideToMove)
             if (board.legalMoves().any { it.toString() == uci }) {
                 board.doMove(move); selected = null; render()
             }
@@ -229,7 +229,7 @@ class MainActivity : Activity() {
     }
 
     private fun resetGame(send: Boolean = true) {
-        board.loadFromFen(com.github.bhlangonijr.chesslib.Board.DEFAULT_STARTING_FEN)
+        board.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         selected = null
         if (send) writer?.println("RESET")
         render()
