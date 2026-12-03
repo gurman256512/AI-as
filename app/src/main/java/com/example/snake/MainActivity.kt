@@ -166,7 +166,7 @@ class MainActivity : Activity() {
 
     private fun applyRemoteMove(uci: String) {
         try {
-            val move = Move(uci)
+            val move = board.fromUci(uci)
             if (board.legalMoves().any { it.toString() == uci }) {
                 board.doMove(move); selected = null; render()
             }
