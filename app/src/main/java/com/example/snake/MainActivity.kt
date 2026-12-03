@@ -21,7 +21,7 @@ class MainActivity : Activity() {
     }
 }
 
-private class SnakeView(context: android.content.Context) : View(context)
+private class SnakeView(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
     private val cells = 20
